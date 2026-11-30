@@ -37,20 +37,33 @@ jobs:
         run: |
           mkdir -p extracted
           unzip -q TradeIA_Android_Starter_corrigido.zip -d extracted
+          test -f extracted/TradeIA_Android/settings.gradle || test -f extracted/TradeIA_Android/settings.gradle.kts
+          test -f extracted/TradeIA_Android/app/build.gradle || test -f extracted/TradeIA_Android/app/build.gradle.kts
 
-      - name: Configure Java 17 target
+      - name: Configure compatible JVM targets
         run: |
-          cat > "$GITHUB_WORKSPACE/extracted/target17.init.gradle" <<'EOF'
+          cat > "$GITHUB_WORKSPACE/target.init.gradle" <<'EOF'
           allprojects {
-              tasks.withType(org.gradle.api.tasks.compile.JavaCompile).configureEach {
-                  sourceCompatibility = JavaVersion.VERSION_17.toString()
-                  targetCompatibility = JavaVersion.VERSION_17.toString()
+              tasks.configureEach { task ->
+                  if (task.name.toLowerCase().contains("kotlin") &&
+                      task.hasProperty("kotlinOptions")) {
+                      task.kotlinOptions.jvmTarget = "1.8"
+                  }
               }
           }
           EOF
 
       - name: Build debug APK
-        run: gradle -I "$GITHUB_WORKSPACE/extracted/target17.init.gradle" -p extracted/TradeIA_Android assembleDebug
+        run: |
+          gradle \
+            -I "$GITHUB_WORKSPACE/target.init.gradle" \
+            -p extracted/TradeIA_Android \
+            assembleDebug
+
+      - name: Verify APK
+        run: |
+          test -f extracted/TradeIA_Android/app/build/outputs/apk/debug/app-debug.apk
+          ls -lh extracted/TradeIA_Android/app/build/outputs/apk/debug/app-debug.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
