@@ -38,8 +38,19 @@ jobs:
           mkdir -p extracted
           unzip -q TradeIA_Android_Starter_corrigido.zip -d extracted
 
+      - name: Configure Java 17 target
+        run: |
+          cat > extracted/target17.init.gradle <<'EOF'
+          allprojects {
+              tasks.withType(org.gradle.api.tasks.compile.JavaCompile).configureEach {
+                  sourceCompatibility = JavaVersion.VERSION_17.toString()
+                  targetCompatibility = JavaVersion.VERSION_17.toString()
+              }
+          }
+          EOF
+
       - name: Build debug APK
-        run: gradle -p extracted/TradeIA_Android assembleDebug
+        run: gradle -I extracted/target17.init.gradle -p extracted/TradeIA_Android assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
