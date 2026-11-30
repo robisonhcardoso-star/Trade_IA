@@ -40,7 +40,7 @@ jobs:
 
       - name: Configure Java 17 target
         run: |
-          cat > extracted/target17.init.gradle <<'EOF'
+          cat > "$GITHUB_WORKSPACE/extracted/target17.init.gradle" <<'EOF'
           allprojects {
               tasks.withType(org.gradle.api.tasks.compile.JavaCompile).configureEach {
                   sourceCompatibility = JavaVersion.VERSION_17.toString()
@@ -50,7 +50,7 @@ jobs:
           EOF
 
       - name: Build debug APK
-        run: gradle -I extracted/target17.init.gradle -p extracted/TradeIA_Android assembleDebug
+        run: gradle -I "$GITHUB_WORKSPACE/extracted/target17.init.gradle" -p extracted/TradeIA_Android assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
